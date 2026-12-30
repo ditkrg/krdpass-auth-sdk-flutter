@@ -37,7 +37,7 @@ dependencies:
   krdpass_auth_flutter:
     git:
       url: https://github.com/ditkrg/krdpass-auth-sdk-flutter.git
-      ref: v1.6.0
+      ref: v1.6.1
 ```
 
 ## Platform setup
@@ -48,7 +48,8 @@ Both platforms need setup. Skipping either produces a flow that launches and nev
 
 **Your `MainActivity` must extend `FlutterFragmentActivity`**, not the stock
 `FlutterActivity`. The plugin needs a `ComponentActivity` to receive the launch result; with
-the stock template every sign-in returns `platform_error`.
+the stock template `authenticate` returns `platform_error` and `signIn` throws
+`invalid_request`.
 
 ```kotlin
 class MainActivity : FlutterFragmentActivity()
@@ -57,7 +58,7 @@ class MainActivity : FlutterFragmentActivity()
 The Android 11+ package visibility entries for KRDPASS ship in the SDK's own manifest and
 merge into your app, so you do not declare any `<queries>`.
 
-The plugin depends on the core as `krd.pass:krdpass-auth:1.6.0`, resolved from the
+The plugin depends on the core as `krd.pass:krdpass-auth:1.6.1`, resolved from the
 repositories your app already declares. Add `mavenCentral()` if it is not there.
 
 **Declare a Kotlin Gradle plugin of 2.2.20 or newer** in `android/settings.gradle.kts`.
@@ -119,7 +120,7 @@ read-only on 2 December 2026 anyway), so you have to name the source yourself in
 `ios/Podfile`:
 
 ```ruby
-pod 'KrdpassAuth', :git => 'https://github.com/ditkrg/krdpass-auth-sdk-ios.git', :tag => 'v1.6.0'
+pod 'KrdpassAuth', :git => 'https://github.com/ditkrg/krdpass-auth-sdk-ios.git', :tag => 'v1.6.1'
 ```
 
 ## Quickstart

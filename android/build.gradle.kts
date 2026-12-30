@@ -1,5 +1,5 @@
 group = "krd.pass.krdpass_auth"
-version = "1.6.0"
+version = "1.6.1"
 
 allprojects {
     repositories {
@@ -47,6 +47,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // Strict: this is a security SDK, so a consumer's unrelated dependency must not be able
     // to quietly upgrade or downgrade the core out from under it.
-    implementation("krd.pass:krdpass-auth:1.6.0!!")
+    implementation("krd.pass:krdpass-auth:1.6.1!!")
     testImplementation("junit:junit:4.13.2")
 }
