@@ -7,6 +7,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late KrdpassAuth client;
+  Object? flowId;
   const config = KrdpassConfig(
     redirectUri: 'https://app.example.com/callback',
     clientId: 'test-client',
@@ -20,6 +21,8 @@ void main() {
     log.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
+          if (call.arguments case {'flowId': final Object id}) flowId = id;
+
           log.add(call);
           if (call.method == 'launchKRDPassForResult') {
             return true;
@@ -58,7 +61,8 @@ void main() {
       await binaryMessenger.handlePlatformMessage(
         channel.name,
         codec.encodeMethodCall(
-          const MethodCall('onAuthResult', {
+          MethodCall('onAuthResult', {
+            'flowId': flowId,
             'code': 'auth_code_123',
             'state': 'state_abc',
           }),
@@ -91,7 +95,8 @@ void main() {
       await binaryMessenger.handlePlatformMessage(
         channel.name,
         codec.encodeMethodCall(
-          const MethodCall('onAuthResult', {
+          MethodCall('onAuthResult', {
+            'flowId': flowId,
             'code': 'auth_code_123',
             'state': 'forged_state',
           }),
@@ -124,7 +129,10 @@ void main() {
       await binaryMessenger.handlePlatformMessage(
         channel.name,
         codec.encodeMethodCall(
-          const MethodCall('onAuthResult', {'code': 'auth_code_123'}),
+          MethodCall('onAuthResult', {
+            'flowId': flowId,
+            'code': 'auth_code_123',
+          }),
         ),
         (data) {},
       );
@@ -146,13 +154,16 @@ void main() {
         state: 'state_abc',
       );
 
+      await Future<void>.delayed(Duration.zero);
+
       final binaryMessenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       const codec = StandardMethodCodec();
       await binaryMessenger.handlePlatformMessage(
         channel.name,
         codec.encodeMethodCall(
-          const MethodCall('onAuthResult', {
+          MethodCall('onAuthResult', {
+            'flowId': flowId,
             'error': 'access_denied',
             'error_description': 'User denied access',
           }),
@@ -188,7 +199,8 @@ void main() {
             .handlePlatformMessage(
               channel.name,
               codec.encodeMethodCall(
-                const MethodCall('onAuthResult', {
+                MethodCall('onAuthResult', {
+                  'flowId': flowId,
                   'error': 'provider_not_installed',
                 }),
               ),
@@ -233,7 +245,8 @@ void main() {
         await binaryMessenger.handlePlatformMessage(
           channel.name,
           codec.encodeMethodCall(
-            const MethodCall('onAuthResult', {
+            MethodCall('onAuthResult', {
+              'flowId': flowId,
               'code': 'auth_code_123',
               'state': 'state_abc',
             }),
@@ -262,6 +275,8 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
+            if (call.arguments case {'flowId': final Object id}) flowId = id;
+
             if (call.method == 'configure') return true;
             if (call.method == 'signIn') {
               final binaryMessenger = TestDefaultBinaryMessengerBinding
@@ -274,7 +289,8 @@ void main() {
                 await binaryMessenger.handlePlatformMessage(
                   channel.name,
                   codec.encodeMethodCall(
-                    const MethodCall('onSignInResult', {
+                    MethodCall('onSignInResult', {
+                      'flowId': flowId,
                       'accessToken': 'access_token_123',
                       'idToken': 'id_token_123',
                       'tokenType': 'Bearer',
@@ -303,6 +319,8 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
+            if (call.arguments case {'flowId': final Object id}) flowId = id;
+
             if (call.method == 'signIn') {
               final binaryMessenger = TestDefaultBinaryMessengerBinding
                   .instance
@@ -313,7 +331,8 @@ void main() {
                 await binaryMessenger.handlePlatformMessage(
                   channel.name,
                   codec.encodeMethodCall(
-                    const MethodCall('onSignInResult', {
+                    MethodCall('onSignInResult', {
+                      'flowId': flowId,
                       'error': 'auth_failed',
                       'error_description': 'User cancelled',
                     }),
@@ -349,6 +368,8 @@ void main() {
 
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async {
+              if (call.arguments case {'flowId': final Object id}) flowId = id;
+
               if (call.method == 'configure') return true;
               if (call.method == 'signIn') {
                 capturedArgs.addAll(
@@ -363,7 +384,8 @@ void main() {
                   await binaryMessenger.handlePlatformMessage(
                     channel.name,
                     codec.encodeMethodCall(
-                      const MethodCall('onSignInResult', {
+                      MethodCall('onSignInResult', {
+                        'flowId': flowId,
                         'accessToken': 'access_token_123',
                         'idToken': 'id_token_123',
                         'tokenType': 'Bearer',
@@ -403,7 +425,8 @@ void main() {
         .handlePlatformMessage(
           channel.name,
           codec.encodeMethodCall(
-            const MethodCall('onAuthResult', {
+            MethodCall('onAuthResult', {
+              'flowId': flowId,
               'error': 'invalid_request',
               'error_description': 'injected',
               'state': 'attacker_state',
@@ -434,7 +457,8 @@ void main() {
         .handlePlatformMessage(
           channel.name,
           codec.encodeMethodCall(
-            const MethodCall('onAuthResult', {
+            MethodCall('onAuthResult', {
+              'flowId': flowId,
               'error': 'access_denied',
               'error_description': 'injected',
               'state': 'attacker_state',
@@ -466,7 +490,10 @@ void main() {
             channel.name,
             // No expiresIn: KrdpassTokenResult.fromJson rejects it.
             codec.encodeMethodCall(
-              const MethodCall('onSignInResult', {'accessToken': 'live_token'}),
+              MethodCall('onSignInResult', {
+                'flowId': flowId,
+                'accessToken': 'live_token',
+              }),
             ),
             (_) {},
           );
@@ -526,6 +553,68 @@ void main() {
 
     debugDefaultTargetPlatformOverride = null;
   });
+
+  test(
+    'a late result from a cancelled flow cannot settle the next one',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      client = KrdpassAuth.instance;
+      await client.initialize(config: config);
+      Future<void> push(Object? id, Map<String, Object?> outcome) =>
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .handlePlatformMessage(
+                channel.name,
+                const StandardMethodCodec().encodeMethodCall(
+                  MethodCall('onAuthResult', {'flowId': id, ...outcome}),
+                ),
+                (_) {},
+              );
+
+      final first = client.authenticate(requestUri: 'uri-1', state: 'state-1');
+      await Future<void>.delayed(Duration.zero);
+      final firstId = flowId;
+      await client.cancelPendingAuthentication();
+      expect((await first).isCancelled, isTrue);
+
+      final second = client.authenticate(requestUri: 'uri-2', state: 'state-2');
+      await Future<void>.delayed(Duration.zero);
+      await push(firstId, {'error': 'cancelled'});
+      await push(flowId, {'code': 'code-2', 'state': 'state-2'});
+
+      expect((await second).code, 'code-2');
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
+
+  test(
+    'a signIn failure that precedes its acknowledgement stays handled',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'signIn') {
+          await messenger.handlePlatformMessage(
+            channel.name,
+            const StandardMethodCodec().encodeMethodCall(
+              MethodCall('onSignInResult', {
+                'flowId': (call.arguments as Map)['flowId'],
+                'error': 'busy',
+              }),
+            ),
+            (_) {},
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        return null;
+      });
+      client = KrdpassAuth.instance;
+      await client.initialize(config: config);
+
+      await expectLater(client.signIn(), throwsA(isA<KrdpassBusyException>()));
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
 
   test('dispose cleans up resources', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;

@@ -37,7 +37,7 @@ dependencies:
   krdpass_auth_flutter:
     git:
       url: https://github.com/ditkrg/krdpass-auth-sdk-flutter.git
-      ref: v1.6.0
+      ref: v1.6.1
 ```
 
 ## Platform setup
@@ -48,23 +48,17 @@ Both platforms need setup. Skipping either produces a flow that launches and nev
 
 **Your `MainActivity` must extend `FlutterFragmentActivity`**, not the stock
 `FlutterActivity`. The plugin needs a `ComponentActivity` to receive the launch result; with
-the stock template it silently skips registration and sign-in never completes.
+the stock template `authenticate` returns `platform_error` and `signIn` throws
+`invalid_request`.
 
 ```kotlin
 class MainActivity : FlutterFragmentActivity()
 ```
 
-**Declare package visibility** in `android/app/src/main/AndroidManifest.xml`, as a direct
-child of `<manifest>`. Without it, launching KRDPASS silently fails on Android 11+:
+The Android 11+ package visibility entries for KRDPASS ship in the SDK's own manifest and
+merge into your app, so you do not declare any `<queries>`.
 
-```xml
-<queries>
-    <package android:name="krd.pass" />
-    <package android:name="krd.pass.dev" />
-</queries>
-```
-
-The plugin depends on the core as `krd.pass:krdpass-auth:1.6.0`, resolved from the
+The plugin depends on the core as `krd.pass:krdpass-auth:1.6.1`, resolved from the
 repositories your app already declares. Add `mavenCentral()` if it is not there.
 
 **Declare a Kotlin Gradle plugin of 2.2.20 or newer** in `android/settings.gradle.kts`.
@@ -126,7 +120,7 @@ read-only on 2 December 2026 anyway), so you have to name the source yourself in
 `ios/Podfile`:
 
 ```ruby
-pod 'KrdpassAuth', :git => 'https://github.com/ditkrg/krdpass-auth-sdk-ios.git', :tag => 'v1.6.0'
+pod 'KrdpassAuth', :git => 'https://github.com/ditkrg/krdpass-auth-sdk-ios.git', :tag => 'v1.6.1'
 ```
 
 ## Quickstart
@@ -220,7 +214,7 @@ Codes arrive as typed exceptions from `signIn` and as `AuthResult` fields from
 
 `getUserInfo`, `refreshTokens`, `revokeToken`, `verifyToken` and `decodeTokenUnverified` are
 methods on `KrdpassAuth.instance`. Scopes, claims and token handling rules:
-[Reference](https://docs.digital.gov.krd/software-development/04-interoperability/16-krdpass-reference.html).
+[Reference](https://docs.digital.gov.krd/software-development/04-interoperability/17-krdpass-reference.html).
 
 The SDK never persists tokens. Storage requirements:
 [Token storage](https://github.com/ditkrg/krdpass-auth-samples/blob/main/docs/TOKEN-STORAGE.md).

@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'krdpass_auth_flutter'
-  s.version           = '1.6.0'
+  s.version           = '1.6.1'
   s.summary          = 'Flutter SDK for Sign in with KRDPASS OAuth authentication'
   s.description      = <<-DESC
 KRDPASS Auth SDK for Flutter. Handles app-to-app OAuth sign-in and deep link callbacks.
@@ -16,11 +16,11 @@ KRDPASS Auth SDK for Flutter. Handles app-to-app OAuth sign-in and deep link cal
   #
   #   pod 'KrdpassAuth',
   #     git: 'https://github.com/ditkrg/krdpass-auth-sdk-ios.git',
-  #     tag: 'v1.6.0'
+  #     tag: 'v1.6.1'
   #
   # Apps on Swift Package Manager resolve it from Package.swift instead and need
   # no Podfile entry.
-  s.dependency 'KrdpassAuth', '1.6.0'
+  s.dependency 'KrdpassAuth', '1.6.1'
   s.platform = :ios, '15.0'
 
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }

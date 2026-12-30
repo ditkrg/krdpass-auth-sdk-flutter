@@ -9,6 +9,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late KrdpassAuth client;
+  Object? flowId;
   const config = KrdpassConfig(
     redirectUri: 'https://app.example.com/callback',
     clientId: 'test-client',
@@ -20,6 +21,8 @@ void main() {
   void mockChannel(String method, {Object? reply, PlatformException? error}) {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
+          if (call.arguments case {'flowId': final Object id}) flowId = id;
+
           if (call.method != method) return true;
           if (error != null) throw error;
           return reply;
@@ -29,7 +32,10 @@ void main() {
   setUp(() async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async => true);
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.arguments case {'flowId': final Object id}) flowId = id;
+          return true;
+        });
     client = KrdpassAuth.instance;
     await client.initialize(config: config);
   });
@@ -50,6 +56,8 @@ void main() {
       methods = <String>[];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
+            if (call.arguments case {'flowId': final Object id}) flowId = id;
+
             methods.add(call.method);
             if (call.method == 'refreshTokens') {
               return const {
@@ -94,7 +102,8 @@ void main() {
           .handlePlatformMessage(
             channel.name,
             const StandardMethodCodec().encodeMethodCall(
-              const MethodCall('onSignInResult', <String, dynamic>{
+              MethodCall('onSignInResult', <String, dynamic>{
+                'flowId': flowId,
                 'accessToken': 'access_123',
                 'tokenType': 'Bearer',
                 'expiresIn': 3600,
@@ -116,6 +125,8 @@ void main() {
       var attempts = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
+            if (call.arguments case {'flowId': final Object id}) flowId = id;
+
             methods.add(call.method);
             if (call.method == 'configure' && attempts++ == 0) {
               throw PlatformException(
@@ -202,6 +213,8 @@ void main() {
       final calls = <MethodCall>[];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
+            if (call.arguments case {'flowId': final Object id}) flowId = id;
+
             calls.add(call);
             return true;
           });

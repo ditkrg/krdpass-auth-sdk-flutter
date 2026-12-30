@@ -9,6 +9,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late KrdpassAuth client;
+  Object? flowId;
   const config = KrdpassConfig(
     redirectUri: 'https://app.example.com/callback',
     clientId: 'test-client',
@@ -20,7 +21,10 @@ void main() {
   setUp(() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async => null);
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.arguments case {'flowId': final Object id}) flowId = id;
+          return null;
+        });
   });
 
   tearDown(() {
@@ -37,6 +41,7 @@ void main() {
       channel.name,
       codec.encodeMethodCall(
         MethodCall('onSignInResult', <String, dynamic>{
+          'flowId': flowId,
           'error': code,
           'error_description': 'native: $code',
         }),

@@ -65,7 +65,14 @@ class KrdpassAuthPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
             )
             return
         }
-        KrdpassAuth.initialize(KrdpassConfig(clientId, redirectUri, environment))
+        try {
+            KrdpassAuth.initialize(KrdpassConfig(clientId, redirectUri, environment))
+        } catch (e: KrdpassError) {
+            // MethodChannel catches only RuntimeException, so an escaped KrdpassError reaches Dart
+            // as an empty reply and reads as a missing plugin.
+            result.error(wireCode(e) ?: "invalid_request", e.message, null)
+            return
+        }
         result.success(true)
     }
 
@@ -79,10 +86,11 @@ class KrdpassAuthPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
         val timeoutMillis = call.argument<Number>("timeoutMillis")?.toLong()
             ?: KrdpassAuth.DEFAULT_TIMEOUT_MILLIS
         if (!requireConfigured(result)) return
+        val flowId = call.argument<Number>("flowId")
 
         KrdpassAuth.authenticate(requestUri, state, timeoutMillis) { authResult ->
             // Do NOT log authResult: AuthResult.Success contains the authorization code.
-            channel?.invokeMethod("onAuthResult", authResultMap(authResult))
+            channel?.invokeMethod("onAuthResult", authResultMap(authResult) + ("flowId" to flowId))
         }
         result.success(true)
     }
@@ -98,16 +106,17 @@ class KrdpassAuthPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
         val timeoutMillis = call.argument<Number>("timeoutMillis")?.toLong()
             ?: KrdpassAuth.DEFAULT_TIMEOUT_MILLIS
         if (!requireConfigured(result)) return
+        val flowId = call.argument<Number>("flowId")
 
         // Named argument required: signIn is (scopes, timeoutMillis, callback),
         // so a positional second argument resolves to the suspend overload.
         KrdpassAuth.signIn(scopes, timeoutMillis, callback = object : SignInCallback {
             override fun onSuccess(tokens: KrdpassTokenResult) {
-                channel?.invokeMethod("onSignInResult", tokenMap(tokens))
+                channel?.invokeMethod("onSignInResult", tokenMap(tokens) + ("flowId" to flowId))
             }
 
             override fun onFailure(error: Throwable) {
-                channel?.invokeMethod("onSignInResult", signInErrorMap(error))
+                channel?.invokeMethod("onSignInResult", signInErrorMap(error) + ("flowId" to flowId))
             }
         })
         // Ack now so a never-firing SDK callback can't hang the Dart

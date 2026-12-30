@@ -1,3 +1,5 @@
+// The replacement package does not cover the oldest Flutter this plugin supports.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:krdpass_auth_flutter/krdpass_auth_flutter.dart';
 
