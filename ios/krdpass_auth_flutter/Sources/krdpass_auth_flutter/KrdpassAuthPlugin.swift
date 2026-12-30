@@ -79,8 +79,9 @@ public class KrdpassAuthPlugin: NSObject, @preconcurrency FlutterPlugin, @precon
     let timeoutMillis = (call.arguments as? [String: Any])?["timeoutMillis"] as? TimeInterval
     guard let auth = requireAuth(result) else { return }
 
+    let flowId = (call.arguments as? [String: Any])?["flowId"] as? Int
     let authCompletion: (AuthResult) -> Void = { [weak self] authResult in
-        self?.handleAuthResult(authResult)
+      self?.push("onAuthResult", krdpassAuthResultMap(authResult), flowId: flowId)
     }
     if let timeoutMillis {
       auth.authenticate(requestUri: requestUri, state: state, timeout: timeoutMillis / 1000, completion: authCompletion)
@@ -103,12 +104,13 @@ public class KrdpassAuthPlugin: NSObject, @preconcurrency FlutterPlugin, @precon
     let timeoutMillis = args?["timeoutMillis"] as? TimeInterval
     guard let auth = requireAuth(result) else { return }
 
+    let flowId = args?["flowId"] as? Int
     let signInCompletion: (Result<KrdpassTokenResult, KrdpassError>) -> Void = { [weak self] tokenResult in
       switch tokenResult {
       case .success(let tokens):
-        self?.channel?.invokeMethod("onSignInResult", arguments: krdpassTokenMap(tokens))
+        self?.push("onSignInResult", krdpassTokenMap(tokens), flowId: flowId)
       case .failure(let error):
-        self?.channel?.invokeMethod("onSignInResult", arguments: krdpassSignInErrorMap(error))
+        self?.push("onSignInResult", krdpassSignInErrorMap(error), flowId: flowId)
       }
     }
     if let timeoutMillis {
@@ -210,8 +212,11 @@ public class KrdpassAuthPlugin: NSObject, @preconcurrency FlutterPlugin, @precon
     return nil
   }
 
-  private func handleAuthResult(_ authResult: AuthResult) {
-    channel?.invokeMethod("onAuthResult", arguments: krdpassAuthResultMap(authResult))
+  /// `flowId` goes back as it came, so Dart can drop a result from a flow it already replaced.
+  private func push(_ method: String, _ outcome: [String: Any], flowId: Int?) {
+    var arguments = outcome
+    if let flowId { arguments["flowId"] = flowId }
+    channel?.invokeMethod(method, arguments: arguments)
   }
 
   // MARK: - Universal Link / deep-link handling

@@ -48,21 +48,14 @@ Both platforms need setup. Skipping either produces a flow that launches and nev
 
 **Your `MainActivity` must extend `FlutterFragmentActivity`**, not the stock
 `FlutterActivity`. The plugin needs a `ComponentActivity` to receive the launch result; with
-the stock template it silently skips registration and sign-in never completes.
+the stock template every sign-in returns `platform_error`.
 
 ```kotlin
 class MainActivity : FlutterFragmentActivity()
 ```
 
-**Declare package visibility** in `android/app/src/main/AndroidManifest.xml`, as a direct
-child of `<manifest>`. Without it, launching KRDPASS silently fails on Android 11+:
-
-```xml
-<queries>
-    <package android:name="krd.pass" />
-    <package android:name="krd.pass.dev" />
-</queries>
-```
+The Android 11+ package visibility entries for KRDPASS ship in the SDK's own manifest and
+merge into your app, so you do not declare any `<queries>`.
 
 The plugin depends on the core as `krd.pass:krdpass-auth:1.6.0`, resolved from the
 repositories your app already declares. Add `mavenCentral()` if it is not there.

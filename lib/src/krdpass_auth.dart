@@ -301,8 +301,10 @@ class KrdpassAuth {
 
     try {
       final bytes = base64Decode(base64Url.normalize(parts[1]));
-      final jsonString = utf8.decode(bytes);
-      return jsonDecode(jsonString) as Map<String, dynamic>;
+      final claims = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+      // One audience reads as a string whichever form the token used, as in the other SDKs.
+      if (claims['aud'] case [final Object only]) claims['aud'] = only;
+      return claims;
     } catch (_) {
       // Constant message: FormatException.toString() prints the offending source,
       // which would put decoded citizen claims into logs and crash telemetry.
@@ -362,9 +364,8 @@ class KrdpassAuth {
 
   /// Completes the pending flow with a locally built result; no state to validate. [owner] is the
   /// completer the caller captured before an await, so a continuation resuming after the app has
-  /// started a new flow cannot settle that newer one. It guards the Dart-initiated paths only: a
-  /// result pushed up from a native cancel carries no flow identity, so `_completeFromWire`
-  /// settles whichever flow is current.
+  /// started a new flow cannot settle that newer one. Results from the native side carry a flow id
+  /// that the platform bridge checks before they reach here.
   void _completeLocal(AuthResult result, {Completer<AuthResult>? owner}) {
     final completer = _pendingCompleter;
     if (completer == null || completer.isCompleted) {

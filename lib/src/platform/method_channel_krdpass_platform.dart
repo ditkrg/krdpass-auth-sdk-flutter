@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 
@@ -18,6 +19,12 @@ class MethodChannelKrdpassPlatform {
   /// Called with every authorization-code result the native side pushes.
   void Function(AuthResult result)? resultHandler;
   Completer<Map<String, dynamic>>? _pendingSignInCompleter;
+
+  /// Names the running flow. The native side echoes it, so a result that a cancelled flow
+  /// delivers late cannot settle the one that replaced it. The random start keeps a hot restart,
+  /// which resets Dart but not the native flow, from reusing a live id.
+  static int _lastFlowId = Random().nextInt(1 << 32);
+  int? _flowId;
 
   Future<void>? _configureAttempt;
 
@@ -62,8 +69,10 @@ class MethodChannelKrdpassPlatform {
     required Duration timeout,
     String? state,
   }) async {
+    final flowId = _flowId = ++_lastFlowId;
     await _configure();
     await _channel.invokeMethod<void>('launchKRDPassForResult', {
+      'flowId': flowId,
       'requestUri': requestUri,
       'state': ?state,
       'timeoutMillis': timeout.inMilliseconds,
@@ -72,9 +81,8 @@ class MethodChannelKrdpassPlatform {
 
   /// Cancels any in-flight native flow, then settles a pending [signIn] locally.
   ///
-  /// The local settle is a backstop: the Android core drops a cancel issued during
-  /// the PAR window (before the flow claims the in-flight slot), which would
-  /// otherwise leave the caller awaiting a callback that never fires.
+  /// The local settle is a backstop: a cancel during the PAR round trip reports only
+  /// once that request ends, retries included.
   Future<void> cancelPending({bool timeout = false}) async {
     try {
       await _channel.invokeMethod('cancelAuthentication', {'timeout': timeout});
@@ -99,7 +107,11 @@ class MethodChannelKrdpassPlatform {
     required List<String> scopes,
     required Duration timeout,
   }) async {
+    final flowId = _flowId = ++_lastFlowId;
     final completer = Completer<Map<String, dynamic>>();
+    // The native side can report a failure before it acknowledges the call, when nothing listens
+    // to this future yet. The caller still receives the error from the returned one.
+    completer.future.ignore();
     try {
       await _configure();
       // Defence only: KrdpassAuth gates concurrent sign-ins, and this bridge is not exported,
@@ -108,6 +120,7 @@ class MethodChannelKrdpassPlatform {
       _pendingSignInCompleter = completer;
       // The native side acks immediately; the outcome arrives via 'onSignInResult'.
       await _channel.invokeMethod('signIn', {
+        'flowId': flowId,
         'scopes': scopes,
         'timeoutMillis': timeout.inMilliseconds,
       });
@@ -142,8 +155,7 @@ class MethodChannelKrdpassPlatform {
 
   /// Detaches the bridge, cancelling any native flow first: without that an in-flight Android
   /// flow holds the core's process-wide slot and the next `authenticate` is turned away as busy
-  /// until its old timeout elapses. Both cores no-op the cancel when nothing is pending; when
-  /// something is, the result lands on whichever bridge next attaches to this channel.
+  /// until its old timeout elapses. Both cores no-op the cancel when nothing is pending.
   void dispose() {
     _channel
         .invokeMethod<void>('cancelAuthentication', {'timeout': false})
@@ -164,9 +176,10 @@ class MethodChannelKrdpassPlatform {
   }
 
   Future<dynamic> _handleMethodCall(MethodCall call) async {
+    final args = call.arguments as Map;
+    if (args['flowId'] != _flowId) return;
     switch (call.method) {
       case 'onAuthResult':
-        final args = call.arguments as Map;
         resultHandler?.call(
           createAuthResult(
             code: args['code'] as String?,
@@ -176,7 +189,6 @@ class MethodChannelKrdpassPlatform {
           ),
         );
       case 'onSignInResult':
-        final args = call.arguments as Map;
         if (args.containsKey('error')) {
           _pendingSignInCompleter?.completeError(
             PlatformException(

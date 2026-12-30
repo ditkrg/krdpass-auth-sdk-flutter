@@ -25,6 +25,13 @@ void main() {
       expect(client.decodeTokenUnverified(token)['name'], name);
     });
 
+    test('a one-element aud reads as a string, as in the other SDKs', () {
+      Object? aud(Object value) =>
+          client.decodeTokenUnverified('h.${segment({'aud': value})}.s')['aud'];
+      expect(aud(['client']), 'client');
+      expect(aud(['a', 'b']), ['a', 'b']);
+    });
+
     test('throws on an empty token', () {
       expect(() => client.decodeTokenUnverified(''), throwsFormatException);
     });
